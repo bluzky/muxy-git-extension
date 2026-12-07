@@ -1,0 +1,166 @@
+body {
+  background: var(--muxy-background);
+}
+
+.form {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.form-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s5);
+  padding: var(--s7) var(--s8) var(--s4);
+}
+
+.form-header h1 {
+  font-size: var(--font-title);
+  font-weight: 600;
+}
+
+.form-context {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-footnote);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--s6);
+  overflow-y: auto;
+  padding: var(--s4) var(--s8);
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.form-field[hidden] {
+  display: none;
+}
+
+.form-label {
+  font-size: var(--font-footnote);
+  font-weight: 600;
+}
+
+.form-field .field {
+  height: 28px;
+}
+
+.form-field textarea.field {
+  height: auto;
+  min-height: 96px;
+  resize: vertical;
+}
+
+.form-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s7);
+}
+
+.form-grid .form-field {
+  flex: 1;
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  color: var(--muxy-foreground);
+}
+
+.form-check[hidden] {
+  display: none;
+}
+
+.form-check-inline {
+  height: 28px;
+}
+
+.form-check input {
+  accent-color: var(--muxy-accent);
+}
+
+.form-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s6) var(--s8);
+  border-top: 1px solid var(--muxy-border);
+}
+
+.form-status {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-footnote);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-status-error {
+  color: var(--muxy-diff-remove);
+}
+
+.form-inline {
+  height: auto;
+}
+
+.form-inline .form-body {
+  gap: var(--s5);
+  overflow: visible;
+  padding: 0;
+}
+
+.form-inline .form-footer {
+  padding: var(--s5) 0 0;
+  border-top: 0;
+}
+
+.form-context-row .form-context {
+  display: block;
+  margin-bottom: var(--s4);
+}
+
+.form-inline textarea.field {
+  min-height: 64px;
+}
+
+.form-inline .form-grid {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s4);
+}
+
+.form-inline .form-check-inline {
+  height: auto;
+}
+
+.form-context-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin-bottom: var(--s4);
+}
+
+.form-inline-title {
+  font-size: var(--font-emphasis);
+  font-weight: 600;
+}
+
+.form-context-row .form-context {
+  margin-bottom: 0;
+}
