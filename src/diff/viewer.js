@@ -45,7 +45,8 @@ export function parseGroup(group) {
 }
 
 export class DiffViewer {
-  constructor(host, { onActive, onHeaderAction, headerActions, annotationsFor, renderAnnotation, onComment }) {
+  constructor(host, { onActive, onHeaderAction, headerActions, headerKey, annotationsFor, renderAnnotation, onComment }) {
+    this.headerKey = headerKey;
     this.host = host;
     this.annotationsFor = annotationsFor;
     this.renderAnnotationNode = renderAnnotation;
@@ -124,7 +125,7 @@ export class DiffViewer {
       this.items.map((item) => {
         const collapsed = this.collapsed.has(item.id);
         const annotations = this.annotationsFor?.(item) ?? [];
-        const signature = `${item.fileDiff.cacheKey}:${collapsed ? 1 : 0}:${annotations.map((annotation) => annotation.metadata.key).join(",")}`;
+        const signature = `${item.fileDiff.cacheKey}:${collapsed ? 1 : 0}:${this.headerKey?.(item) ?? ""}:${annotations.map((annotation) => annotation.metadata.key).join(",")}`;
         const previous = this.versions.get(item.id);
         const version = previous && previous.signature === signature ? previous : { signature, version: (previous?.version ?? 0) + 1 };
         versions.set(item.id, version);
@@ -137,6 +138,12 @@ export class DiffViewer {
   toggle(id) {
     if (this.collapsed.has(id)) this.collapsed.delete(id);
     else this.collapsed.add(id);
+    this.publish();
+  }
+
+  setCollapsed(id, value) {
+    if (value) this.collapsed.add(id);
+    else this.collapsed.delete(id);
     this.publish();
   }
 

@@ -19,7 +19,8 @@ function stat(item) {
 }
 
 export class FileRail {
-  constructor({ onSelect, actionsFor, onAction }) {
+  constructor({ onSelect, actionsFor, onAction, stateFor = () => null }) {
+    this.stateFor = stateFor;
     this.onSelect = onSelect;
     this.actionsFor = actionsFor;
     this.onAction = onAction;
@@ -76,9 +77,13 @@ export class FileRail {
   signature(row) {
     if (row.type === "file") {
       const item = row.entry;
-      return `${row.key}|${item.code}|${item.additions}|${item.deletions}|${item.oldPath}|${row.depth}|${this.tree}|${this.actionsFor(item).length}`;
+      return `${row.key}|${item.code}|${item.additions}|${item.deletions}|${item.oldPath}|${row.depth}|${this.tree}|${this.actionsFor(item).length}|${this.stateFor(item) ?? ""}`;
     }
     return `${row.key}|${row.open}|${row.count ?? row.entries.length}|${row.depth}`;
+  }
+
+  refresh() {
+    this.list.setItems(this.rows);
   }
 
   setActive(id) {
@@ -110,7 +115,7 @@ export class FileRail {
       return;
     }
     const item = row.entry;
-    el.className = cls("row", "row-file");
+    el.className = cls("row", "row-file", this.stateFor(item) === "VIEWED" && "row-viewed");
     el.title = item.oldPath ? `${item.oldPath} → ${item.path}` : item.path;
     const actions = this.actionsFor(item);
     fill(

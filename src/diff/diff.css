@@ -787,3 +787,53 @@ body.resizing {
 .review-btn:disabled {
   cursor: default;
 }
+
+.dh-viewed {
+  display: inline-flex;
+  height: 20px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--muxy-border);
+  border-radius: 4px;
+  background: var(--muxy-background);
+  color: var(--muxy-foreground);
+  font: 500 11px -apple-system, system-ui, sans-serif;
+  cursor: default;
+}
+
+.dh-viewed:hover {
+  background: var(--muxy-hover);
+}
+
+.dh-check {
+  display: inline-flex;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--muxy-foreground) 35%, transparent);
+  border-radius: 3px;
+}
+
+.dh-viewed-on {
+  border-color: color-mix(in srgb, var(--muxy-accent) 45%, var(--muxy-border));
+  background: color-mix(in srgb, var(--muxy-accent) 12%, var(--muxy-background));
+}
+
+.dh-viewed-on .dh-check {
+  border-color: var(--muxy-accent);
+  background: var(--muxy-accent);
+  color: var(--muxy-accent-foreground, var(--muxy-background));
+}
+
+.dh-viewed-changed {
+  color: color-mix(in srgb, var(--muxy-diff-hunk) 70%, var(--muxy-foreground));
+}
+
+.row-viewed .row-name,
+.row-viewed .row-dir,
+.row-viewed .code {
+  opacity: 0.5;
+}

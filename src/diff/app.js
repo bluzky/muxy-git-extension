@@ -15,6 +15,7 @@ import { ReviewComments } from "@/diff/review";
 import { codeAt, isReviewFile } from "@/diff/comments-model";
 import { ReviewToolbar } from "@/diff/review-toolbar";
 import { newStagedIds } from "@/diff/staged";
+import { PrViewed, viewedCheckbox } from "@/diff/pr-viewed";
 
 const PREF = "muxy.git.diff.";
 const ZOOM_MIN = 0.7;
@@ -56,6 +57,7 @@ export class DiffApp {
     this.styleButton = toolButton("split", "", () => this.toggleStyle());
     this.wrapButton = toolButton("wrap", "", () => this.toggleWrap());
     this.review = new ReviewComments({ onChange: () => this.onReviewChange(), onOpenUrl: (url) => url && openUrl(url) });
+    this.viewed = new PrViewed({ onChange: () => this.onViewedChange() });
     this.reviewBar = new ReviewToolbar(this.review, { codeFor: (...args) => this.codeFor(...args) });
     this.topbar = h(
       "header",
@@ -78,6 +80,7 @@ export class DiffApp {
     this.rail = new FileRail({
       onSelect: (id) => this.viewer.reveal(id),
       actionsFor: (item) => this.actionsFor(item),
+      stateFor: (item) => this.viewed.stateOf(item),
       onAction: (action, item) => void this.fileAction(action, item),
     });
     this.resize = h("div", { class: "rail-resize", role: "separator", "aria-orientation": "vertical" });
@@ -96,6 +99,7 @@ export class DiffApp {
       onActive: (id) => this.rail.setActive(id),
       onHeaderAction: (action, item) => void this.fileAction(action, item),
       headerActions: (item) => this.headerActions(item),
+      headerKey: (item) => `${this.viewed.stateOf(item) ?? ""}:${this.review.countFor(item)}`,
       annotationsFor: (item) => this.review.annotationsFor(item),
       renderAnnotation: (annotation) => this.review.render(annotation),
       onComment: (range, item) => this.review.start(range, item),
@@ -207,6 +211,7 @@ export class DiffApp {
     else this.hideOverlay();
     this.focusRequested();
     this.loadReview();
+    this.loadViewed();
   }
 
   loadReview() {
@@ -215,6 +220,31 @@ export class DiffApp {
     this.reviewBar.setPr(kind === "pr" && this.source?.info?.forge === "github" ? number : null);
     this.viewer.configure({ commenting: kind !== "none" });
     void this.review.load({ root: this.repoRoot, target: { kind, number } }).then(() => this.reviewBar.refresh());
+  }
+
+  loadViewed() {
+    const github = this.data.source === "pr" && this.source?.info?.forge === "github";
+    void this.viewed.load(github ? Number(this.data.number) || null : null, this.items).then((ids) => {
+      if (!ids?.length) return;
+      this.viewer.collapseIds(ids);
+      this.viewer.publish();
+    });
+  }
+
+  toggleViewed(item) {
+    this.viewer.setCollapsed(item.id, this.viewed.stateOf(item) !== "VIEWED");
+    void this.viewed.toggle(item);
+  }
+
+  onViewedChange() {
+    setText(this.summary, this.summaryText());
+    this.rail.refresh();
+    this.viewer.publish();
+  }
+
+  summaryText() {
+    const progress = this.viewed.progress(this.items);
+    return progress ? `${this.summaryBase} · ${progress.viewed}/${progress.total} viewed` : this.summaryBase;
   }
 
   codeFor(path, side, startLine, endLine) {
@@ -235,7 +265,8 @@ export class DiffApp {
   renderHeader(title, summary) {
     setText(this.titleNode, title);
     this.titleNode.title = title;
-    setText(this.summary, summary);
+    this.summaryBase = summary;
+    setText(this.summary, this.summaryText());
     void muxy.tabs.setTitle?.(title.length > 48 ? `${title.slice(0, 47)}…` : title)?.catch?.(() => undefined);
   }
 
@@ -293,11 +324,13 @@ export class DiffApp {
     const actions = this.actionsFor(item);
     const count = this.review.countFor(item);
     const comments = count ? h("span", { class: "dh-comments", title: `${count} comment${count === 1 ? "" : "s"}` }, icon("comment", 11), String(count)) : null;
-    if (!actions.length) return comments;
+    const viewed = viewedCheckbox(item, this.viewed.stateOf(item));
+    if (!actions.length && !viewed) return comments;
     return h(
       "span",
       { class: "dh-actions" },
       comments,
+      viewed,
       actions.map(([action, title]) => h("button", { type: "button", class: "dh-action", title, dataset: { diffAction: action, itemId: item.id } }, title.replace(" Changes", ""))),
     );
   }
@@ -305,6 +338,7 @@ export class DiffApp {
   async fileAction(action, item) {
     if (!item) return;
     if (action === "open") return void openInEditor(item.path);
+    if (action === "viewed") return this.toggleViewed(item);
     const untracked = item.code === "A" && item.group === "unstaged";
     try {
       if (action === "stage") await git.stage([item.path]);
