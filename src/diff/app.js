@@ -14,6 +14,7 @@ import { renderInfo } from "@/diff/info";
 import { ReviewComments } from "@/diff/review";
 import { codeAt, isReviewFile } from "@/diff/comments-model";
 import { ReviewToolbar } from "@/diff/review-toolbar";
+import { newStagedIds } from "@/diff/staged";
 
 const PREF = "muxy.git.diff.";
 const ZOOM_MIN = 0.7;
@@ -192,7 +193,9 @@ export class DiffApp {
       if (combined.length && source.status === undefined) notes.push(`${combined.length} combined diff${combined.length === 1 ? "" : "s"} skipped.`);
       return { ...group, items: parseGroup({ ...group, patch }) };
     });
+    const previous = this.items;
     this.items = groups.flatMap((group) => group.items);
+    if (this.isWorking()) this.viewer.collapseIds(newStagedIds(previous, this.items));
     this.viewer.setItems(this.items);
     this.rail.setGroups(groups);
     this.renderNotes(notes);

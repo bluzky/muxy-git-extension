@@ -140,6 +140,10 @@ export class DiffViewer {
     this.publish();
   }
 
+  collapseIds(ids) {
+    for (const id of ids) this.collapsed.add(id);
+  }
+
   setAllCollapsed(value) {
     this.collapsed = value ? new Set(this.items.map((item) => item.id)) : new Set();
     this.publish();
