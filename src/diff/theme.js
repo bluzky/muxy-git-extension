@@ -1,26 +1,4 @@
-import { registerCustomCSSVariableTheme } from "@pierre/diffs";
-
-export const MUXY_DIFF_THEME = "muxy-diffs";
-
-const tint = (mix, base = "var(--muxy-foreground)") =>
-  `color-mix(in srgb, ${base} ${mix}%, var(--muxy-accent) ${100 - mix}%)`;
-
-const VARIABLE_DEFAULTS = {
-  foreground: "var(--muxy-foreground)",
-  background: "var(--muxy-background)",
-  "token-comment": "var(--muxy-foreground-muted)",
-  "token-string": tint(35),
-  "token-string-expression": tint(35),
-  "token-keyword": tint(15),
-  "token-constant": tint(45),
-  "token-function": tint(25),
-  "token-parameter": "var(--muxy-foreground)",
-  "token-punctuation": "var(--muxy-foreground-muted)",
-  "token-link": "var(--muxy-accent)",
-  "token-inserted": "var(--muxy-diff-add)",
-  "token-deleted": "var(--muxy-diff-remove)",
-  "token-changed": "var(--muxy-diff-hunk)",
-};
+export const DIFF_THEME = { light: "github-light-default", dark: "github-dark-default" };
 
 export const HEADER_CSS = `
 [data-diffs-header][data-diffs-header] {
@@ -57,11 +35,19 @@ export const HEADER_CSS = `
 }
 `;
 
-let registered = false;
-
-export function registerMuxyDiffTheme() {
-  if (registered) return MUXY_DIFF_THEME;
-  registerCustomCSSVariableTheme(MUXY_DIFF_THEME, VARIABLE_DEFAULTS, true);
-  registered = true;
-  return MUXY_DIFF_THEME;
+export const TINT_CSS = `
+[data-line], [data-no-newline] {
+  --mix-light: calc(100% - var(--diff-tint));
+  --mix-dark: calc(100% - var(--diff-tint));
 }
+[data-gutter-buffer], [data-column-number] {
+  --mix-light: calc(100% - var(--diff-tint-number));
+  --mix-dark: calc(100% - var(--diff-tint-number));
+}
+@media (pointer: fine) {
+  [data-line-type^="change-"][data-hovered] {
+    --mix-light: calc(100% - var(--diff-tint-hover));
+    --mix-dark: calc(100% - var(--diff-tint-hover));
+  }
+}
+`;

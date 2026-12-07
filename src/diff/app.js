@@ -17,6 +17,7 @@ const ZOOM_MIN = 0.7;
 const ZOOM_MAX = 1.8;
 const RAIL_MIN = 180;
 const RAIL_MAX = 520;
+const colorScheme = (theme = muxy.theme) => (theme?.colorScheme === "light" ? "light" : "dark");
 
 function toolButton(name, title, onClick) {
   return h("button", { type: "button", class: "icon-btn", title, "aria-label": title, onclick: onClick }, icon(name, 14));
@@ -89,7 +90,7 @@ export class DiffApp {
       onHeaderAction: (action, item) => void this.fileAction(action, item),
       headerActions: (item) => this.headerActions(item),
     });
-    this.viewer.configure({ style: readString(`${PREF}style`, "split"), wrap: readString(`${PREF}wrap`, "1") === "1", zoom: this.zoom });
+    this.viewer.configure({ style: readString(`${PREF}style`, "split"), wrap: readString(`${PREF}wrap`, "1") === "1", zoom: this.zoom, scheme: colorScheme() });
     this.applyRailWidth(Number(readString(`${PREF}rail`, "260")) || 260);
     this.syncToolbar();
     this.bindResize();
@@ -101,7 +102,7 @@ export class DiffApp {
     window.addEventListener("keydown", (event) => this.onKey(event));
     document.addEventListener("visibilitychange", () => this.onVisible());
     muxy.onFocus?.((focused) => focused && this.onVisible());
-    muxy.onThemeChange?.(() => this.viewer.themeChanged());
+    muxy.onThemeChange?.((theme) => this.viewer.themeChanged(colorScheme(theme)));
     muxy.onDataChange?.((data) => this.apply({ ...(data ?? {}) }, false));
     muxy.events.subscribe("file.changed", (event) => this.onFileChanged(event));
     muxy.lifecycle.onBeforeClose(() => {

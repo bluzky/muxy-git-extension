@@ -1,6 +1,6 @@
 import { CodeView, getFiletypeFromFileName, parsePatchFiles, preloadHighlighter } from "@pierre/diffs";
 import { getOrCreateWorkerPoolSingleton } from "@pierre/diffs/worker";
-import { HEADER_CSS, MUXY_DIFF_THEME, registerMuxyDiffTheme } from "@/diff/theme";
+import { DIFF_THEME, HEADER_CSS, TINT_CSS } from "@/diff/theme";
 
 const STATUS = { new: "A", deleted: "D", change: "M", "rename-pure": "R", "rename-changed": "R" };
 const LINE_HEIGHT = 19;
@@ -13,7 +13,7 @@ function workerPool() {
         workerFactory: () => new Worker(new URL("@pierre/diffs/worker/worker.js", import.meta.url), { type: "module" }),
         poolSize: 3,
       },
-      highlighterOptions: { theme: MUXY_DIFF_THEME, lineDiffType: "word", preferredHighlighter: "shiki-js" },
+      highlighterOptions: { theme: DIFF_THEME, lineDiffType: "word", preferredHighlighter: "shiki-js" },
     });
   } catch {
     return undefined;
@@ -46,7 +46,6 @@ export function parseGroup(group) {
 
 export class DiffViewer {
   constructor(host, { onActive, onHeaderAction, headerActions }) {
-    registerMuxyDiffTheme();
     this.host = host;
     this.onActive = onActive;
     this.onHeaderAction = onHeaderAction;
@@ -58,6 +57,7 @@ export class DiffViewer {
     this.style = "split";
     this.wrap = true;
     this.zoom = 1;
+    this.scheme = "dark";
     this.suppress = false;
     this.frame = 0;
     this.active = "";
@@ -69,7 +69,8 @@ export class DiffViewer {
 
   options() {
     return {
-      theme: MUXY_DIFF_THEME,
+      theme: DIFF_THEME,
+      themeType: this.scheme,
       useCSSClasses: true,
       diffStyle: this.style,
       diffIndicators: "bars",
@@ -79,7 +80,7 @@ export class DiffViewer {
       overflow: this.wrap ? "wrap" : "scroll",
       itemMetrics: { lineHeight: Math.round(LINE_HEIGHT * this.zoom), diffHeaderHeight: Math.round(HEADER_HEIGHT * this.zoom) },
       layout: { gap: 0, paddingTop: 0, paddingBottom: 0 },
-      unsafeCSS: HEADER_CSS,
+      unsafeCSS: HEADER_CSS + TINT_CSS,
       renderHeaderMetadata: (fileDiff, context) => this.headerActions?.(this.byId.get(context?.item?.id)) ?? null,
       onPostRender: (node, _instance, phase, context) => {
         if (phase !== "unmount") node.toggleAttribute("data-diffs-collapsed", this.collapsed.has(context?.item?.id));
@@ -87,10 +88,11 @@ export class DiffViewer {
     };
   }
 
-  configure({ style = this.style, wrap = this.wrap, zoom = this.zoom }) {
+  configure({ style = this.style, wrap = this.wrap, zoom = this.zoom, scheme = this.scheme }) {
     this.style = style;
     this.wrap = wrap;
     this.zoom = zoom;
+    this.scheme = scheme;
     this.view.setOptions(this.options());
   }
 
@@ -104,7 +106,7 @@ export class DiffViewer {
       const lang = getFiletypeFromFileName(item.path);
       if (lang && lang !== "text") langs.add(lang);
     }
-    if (langs.size) void preloadHighlighter({ themes: [MUXY_DIFF_THEME], langs: [...langs] }).catch(() => undefined);
+    if (langs.size) void preloadHighlighter({ themes: [DIFF_THEME.light, DIFF_THEME.dark], langs: [...langs] }).catch(() => undefined);
   }
 
   publish() {
@@ -182,7 +184,8 @@ export class DiffViewer {
     if (header && rendered) this.toggle(rendered.id);
   }
 
-  themeChanged() {
+  themeChanged(scheme) {
+    this.configure({ scheme });
     this.view.onThemeChange();
   }
 }
