@@ -1,6 +1,6 @@
 import { h, setText, toggle, fill } from "@/shared/dom";
 import { icon } from "@/shared/icons";
-import { alertError, confirmAction, errorMessage, openInEditor, setDialogAnchor } from "@/shared/actions";
+import { alertError, confirmAction, errorMessage, openInEditor, openUrl, setDialogAnchor } from "@/shared/actions";
 import { readJson, readString, removeKey, writeJson, writeString } from "@/shared/prefs";
 import { isInside } from "@/shared/paths";
 import { REQUEST_KEY, STATE_PREFIX, TAB_PREFIX, diffKind, forgetTab, registeredTabs, sendToTab, takePending } from "@/shared/diff-tabs";
@@ -11,6 +11,9 @@ import { loadSource } from "@/diff/sources";
 import { DiffViewer, parseGroup } from "@/diff/viewer";
 import { FileRail } from "@/diff/file-rail";
 import { renderInfo } from "@/diff/info";
+import { ReviewComments } from "@/diff/review";
+import { codeAt, isReviewFile } from "@/diff/comments-model";
+import { ReviewToolbar } from "@/diff/review-toolbar";
 
 const PREF = "muxy.git.diff.";
 const ZOOM_MIN = 0.7;
@@ -51,12 +54,15 @@ export class DiffApp {
     this.zoomLabel = h("button", { type: "button", class: "zoom-label", title: "Reset Zoom (⌘0)", onclick: () => this.setZoom(1) });
     this.styleButton = toolButton("split", "", () => this.toggleStyle());
     this.wrapButton = toolButton("wrap", "", () => this.toggleWrap());
+    this.review = new ReviewComments({ onChange: () => this.onReviewChange(), onOpenUrl: (url) => url && openUrl(url) });
+    this.reviewBar = new ReviewToolbar(this.review, { codeFor: (...args) => this.codeFor(...args) });
     this.topbar = h(
       "header",
       { class: "topbar" },
       this.titleNode,
       this.summary,
       h("span", { class: "topbar-spacer" }),
+      this.reviewBar.el,
       toolButton("minus", "Zoom Out (⌘−)", () => this.setZoom(this.zoom - 0.1)),
       this.zoomLabel,
       toolButton("plus", "Zoom In (⌘+)", () => this.setZoom(this.zoom + 0.1)),
@@ -89,6 +95,9 @@ export class DiffApp {
       onActive: (id) => this.rail.setActive(id),
       onHeaderAction: (action, item) => void this.fileAction(action, item),
       headerActions: (item) => this.headerActions(item),
+      annotationsFor: (item) => this.review.annotationsFor(item),
+      renderAnnotation: (annotation) => this.review.render(annotation),
+      onComment: (range, item) => this.review.start(range, item),
     });
     this.viewer.configure({ style: readString(`${PREF}style`, "split"), wrap: readString(`${PREF}wrap`, "1") === "1", zoom: this.zoom, scheme: colorScheme() });
     this.applyRailWidth(Number(readString(`${PREF}rail`, "260")) || 260);
@@ -194,6 +203,20 @@ export class DiffApp {
     if (!this.items.length) this.showOverlay(this.placeholder("No changes", source.empty));
     else this.hideOverlay();
     this.focusRequested();
+    this.loadReview();
+  }
+
+  loadReview() {
+    const kind = this.data.source === "pr" ? "pr" : this.isWorking() ? "working" : "none";
+    const number = Number(this.data.number) || 0;
+    this.reviewBar.setPr(kind === "pr" && this.source?.info?.forge === "github" ? number : null);
+    this.viewer.configure({ commenting: kind !== "none" });
+    void this.review.load({ root: this.repoRoot, target: { kind, number } }).then(() => this.reviewBar.refresh());
+  }
+
+  codeFor(path, side, startLine, endLine) {
+    const item = this.items.find((entry) => entry.path === path && entry.group === "pr");
+    return item ? codeAt(item.fileDiff, side === "old" ? "deletions" : "additions", startLine, endLine) : "";
   }
 
   focusRequested() {
@@ -265,10 +288,13 @@ export class DiffApp {
   headerActions(item) {
     if (!item) return null;
     const actions = this.actionsFor(item);
-    if (!actions.length) return null;
+    const count = this.review.countFor(item);
+    const comments = count ? h("span", { class: "dh-comments", title: `${count} comment${count === 1 ? "" : "s"}` }, icon("comment", 11), String(count)) : null;
+    if (!actions.length) return comments;
     return h(
       "span",
       { class: "dh-actions" },
+      comments,
       actions.map(([action, title]) => h("button", { type: "button", class: "dh-action", title, dataset: { diffAction: action, itemId: item.id } }, title.replace(" Changes", ""))),
     );
   }
@@ -319,8 +345,9 @@ export class DiffApp {
   }
 
   onFileChanged(event) {
-    if (!this.isWorking() || !this.repoRoot) return;
     const path = String(event?.path ?? "");
+    if (isReviewFile(path)) return void this.review.load();
+    if (!this.isWorking() || !this.repoRoot) return;
     if (!isInside(path, this.repoRoot) || /\/\.git\/(objects|logs)\//.test(path)) return;
     this.dirty = true;
     clearTimeout(this.changeTimer);
@@ -339,6 +366,11 @@ export class DiffApp {
     else if (event.key === "0") this.setZoom(1);
     else return;
     event.preventDefault();
+  }
+
+  onReviewChange() {
+    this.reviewBar.sync();
+    this.viewer?.publish();
   }
 
   setZoom(value) {

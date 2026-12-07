@@ -576,3 +576,214 @@ body.resizing {
 .info .prd {
   max-width: 860px;
 }
+
+.review-comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin: var(--s3) var(--s5) var(--s3) var(--s9);
+  padding: var(--s4) var(--s5);
+  border: 1px solid var(--muxy-border);
+  border-radius: var(--radius-card);
+  background: var(--muxy-surface-solid, var(--muxy-background));
+  font: var(--font-body) var(--font-ui);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--muxy-foreground) 8%, transparent);
+}
+
+.review-comment-editing {
+  border-color: color-mix(in srgb, var(--muxy-accent) 60%, var(--muxy-border));
+}
+
+.review-comment-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--muted);
+  font-size: var(--font-footnote);
+}
+
+.review-comment-lines {
+  font-weight: 600;
+}
+
+.review-comment-body {
+  color: var(--muxy-foreground);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.review-comment-body details > summary {
+  color: var(--muted);
+  cursor: default;
+}
+
+.review-comment-body pre {
+  max-height: 320px;
+}
+
+.review-input {
+  width: 100%;
+  min-height: 60px;
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  field-sizing: content;
+  max-height: 240px;
+}
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.review-hint {
+  color: var(--muted);
+  font-size: var(--font-footnote);
+}
+
+.dh-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  color: var(--muxy-accent);
+  font: 600 11px -apple-system, system-ui, sans-serif;
+}
+
+.comment-count {
+  min-width: 14px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: var(--muxy-accent);
+  color: var(--muxy-accent-foreground, var(--muxy-background));
+  font: 600 10px/14px var(--font-ui);
+  text-align: center;
+}
+
+.review-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.review-tools[hidden] {
+  display: none;
+}
+
+.review-btn {
+  height: 24px;
+  padding: 0 var(--s4);
+  font-size: var(--font-footnote);
+}
+
+.review-tools > [hidden] {
+  display: none;
+}
+
+.review-comment-closed {
+  background: var(--muxy-background);
+}
+
+.review-comment-closed > .review-comment-head {
+  cursor: default;
+}
+
+.review-status {
+  padding: 0 var(--s3);
+  border-radius: var(--radius-chip);
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.review-status-resolved {
+  background: color-mix(in srgb, var(--muxy-diff-add) 18%, transparent);
+  color: var(--muxy-diff-add);
+}
+
+.review-status-wont-fix {
+  background: var(--muxy-hover);
+  color: var(--muted);
+}
+
+.review-excerpt {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  padding-left: var(--s5);
+  border-left: 2px solid var(--muxy-border);
+}
+
+.review-reply-agent {
+  border-left-color: var(--muxy-accent);
+}
+
+.review-reply-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  margin-bottom: var(--s1);
+}
+
+.review-author {
+  font-weight: 600;
+}
+
+.review-reply-agent .review-author {
+  color: var(--muxy-accent);
+}
+
+.review-time {
+  color: var(--muted);
+  font-size: var(--font-footnote);
+}
+
+.review-reply-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.review-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--muxy-diff-remove);
+  font-size: var(--font-footnote);
+}
+
+.review-warning[hidden] {
+  display: none;
+}
+
+.review-reply-github {
+  border-left-color: var(--muxy-border);
+}
+
+.review-pending {
+  padding: 0 var(--s3);
+  border-radius: var(--radius-chip);
+  background: color-mix(in srgb, var(--muxy-diff-hunk) 22%, transparent);
+  color: var(--muxy-foreground);
+  font-size: var(--font-footnote);
+  line-height: 16px;
+}
+
+.review-btn-icon,
+.review-btn-chevron {
+  display: inline-flex;
+}
+
+.review-btn:disabled {
+  cursor: default;
+}

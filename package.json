@@ -23,6 +23,7 @@
     "description": "Official Git extension for Muxy — GitHub, Forgejo, and Gitea",
     "permissions": [
       "commands:exec",
+      "files:read",
       "panes:read",
       "storage:read",
       "storage:write",

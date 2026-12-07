@@ -43,6 +43,7 @@ const PATHS = {
   copy: "M8 8h12v12H8z|M4 16V4h12",
   trash: "M3 6h18|M8 6V4h8v2|M19 6l-1 14H6L5 6|M10 11v6|M14 11v6",
   stash: "M21 8v13H3V8|M1 3h22v5H1z|M10 12h4",
+  edit: "M12 20h9|M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z",
   comment: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
 };
 

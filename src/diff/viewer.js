@@ -45,8 +45,11 @@ export function parseGroup(group) {
 }
 
 export class DiffViewer {
-  constructor(host, { onActive, onHeaderAction, headerActions }) {
+  constructor(host, { onActive, onHeaderAction, headerActions, annotationsFor, renderAnnotation, onComment }) {
     this.host = host;
+    this.annotationsFor = annotationsFor;
+    this.renderAnnotationNode = renderAnnotation;
+    this.onComment = onComment;
     this.onActive = onActive;
     this.onHeaderAction = onHeaderAction;
     this.headerActions = headerActions;
@@ -58,6 +61,7 @@ export class DiffViewer {
     this.wrap = true;
     this.zoom = 1;
     this.scheme = "dark";
+    this.commenting = false;
     this.suppress = false;
     this.frame = 0;
     this.active = "";
@@ -81,6 +85,9 @@ export class DiffViewer {
       itemMetrics: { lineHeight: Math.round(LINE_HEIGHT * this.zoom), diffHeaderHeight: Math.round(HEADER_HEIGHT * this.zoom) },
       layout: { gap: 0, paddingTop: 0, paddingBottom: 0 },
       unsafeCSS: HEADER_CSS + TINT_CSS,
+      enableGutterUtility: this.commenting,
+      onGutterUtilityClick: (range, context) => this.onComment?.(range, this.byId.get(context?.item?.id)),
+      renderAnnotation: (annotation) => this.renderAnnotationNode?.(annotation),
       renderHeaderMetadata: (fileDiff, context) => this.headerActions?.(this.byId.get(context?.item?.id)) ?? null,
       onPostRender: (node, _instance, phase, context) => {
         if (phase !== "unmount") node.toggleAttribute("data-diffs-collapsed", this.collapsed.has(context?.item?.id));
@@ -88,7 +95,9 @@ export class DiffViewer {
     };
   }
 
-  configure({ style = this.style, wrap = this.wrap, zoom = this.zoom, scheme = this.scheme }) {
+  configure({ style = this.style, wrap = this.wrap, zoom = this.zoom, scheme = this.scheme, commenting = this.commenting }) {
+    if (style === this.style && wrap === this.wrap && zoom === this.zoom && scheme === this.scheme && commenting === this.commenting) return;
+    this.commenting = commenting;
     this.style = style;
     this.wrap = wrap;
     this.zoom = zoom;
@@ -114,11 +123,12 @@ export class DiffViewer {
     this.view.setItems(
       this.items.map((item) => {
         const collapsed = this.collapsed.has(item.id);
-        const signature = `${item.fileDiff.cacheKey}:${collapsed ? 1 : 0}`;
+        const annotations = this.annotationsFor?.(item) ?? [];
+        const signature = `${item.fileDiff.cacheKey}:${collapsed ? 1 : 0}:${annotations.map((annotation) => annotation.metadata.key).join(",")}`;
         const previous = this.versions.get(item.id);
         const version = previous && previous.signature === signature ? previous : { signature, version: (previous?.version ?? 0) + 1 };
         versions.set(item.id, version);
-        return { id: item.id, type: "diff", fileDiff: item.fileDiff, collapsed, version: version.version };
+        return { id: item.id, type: "diff", fileDiff: item.fileDiff, annotations, collapsed, version: version.version };
       }),
     );
     this.versions = versions;
