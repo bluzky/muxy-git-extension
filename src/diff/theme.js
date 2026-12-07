@@ -3,7 +3,7 @@ export const DIFF_THEME = { light: "github-light-default", dark: "github-dark-de
 export const HEADER_CSS = `
 [data-diffs-header][data-diffs-header] {
   cursor: pointer;
-  background-color: var(--bg);
+  background-color: var(--muxy-background);
   background-image: linear-gradient(var(--diff-header-bg), var(--diff-header-bg));
   border-bottom: 1px solid var(--diff-header-border);
   min-height: 0;
