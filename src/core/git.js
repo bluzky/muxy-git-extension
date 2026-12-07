@@ -80,6 +80,8 @@ export async function discard(paths = [], untrackedPaths = []) {
   if (untrackedPaths.length) await git("clean", "-fdq", "--", ...untrackedPaths);
 }
 
+export const applyPatch = (patch, args) => run(["git", ...args, "--whitespace=nowarn", "-"], { stdin: patch });
+
 export async function commit(message, all) {
   if (all) await stage();
   await git("commit", "-m", message);

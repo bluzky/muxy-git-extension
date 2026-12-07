@@ -51,3 +51,49 @@ export const TINT_CSS = `
   }
 }
 `;
+
+export const HUNK_CSS = `
+[data-content] > [data-line-index^="0,"] {
+  position: relative;
+}
+.hunk-actions {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hunk-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muxy-foreground-muted, var(--diffs-fg-number));
+  font: 500 11px -apple-system, system-ui, sans-serif;
+  cursor: pointer;
+}
+.hunk-action:hover {
+  color: var(--muxy-accent, var(--muxy-foreground));
+  text-decoration: underline;
+}
+.hunk-action:focus-visible {
+  outline: 1px solid var(--muxy-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+[data-line] > .hunk-actions {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+[data-line]:hover > .hunk-actions,
+[data-line] > .hunk-actions:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  [data-line] > .hunk-actions {
+    opacity: 1;
+  }
+}
+`;

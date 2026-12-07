@@ -15,6 +15,7 @@ import { ReviewComments } from "@/diff/review";
 import { codeAt, isReviewFile } from "@/diff/comments-model";
 import { ReviewToolbar } from "@/diff/review-toolbar";
 import { newStagedIds } from "@/diff/staged";
+import { HUNK_COMMANDS, canApplyHunks, hunkPatch } from "@/diff/hunks";
 import { PrViewed, viewedCheckbox } from "@/diff/pr-viewed";
 
 const PREF = "muxy.git.diff.";
@@ -97,7 +98,8 @@ export class DiffApp {
     this.root.appendChild(h("div", { class: "diff-app" }, this.topbar, this.main));
     this.viewer = new DiffViewer(this.viewerHost, {
       onActive: (id) => this.rail.setActive(id),
-      onHeaderAction: (action, item) => void this.fileAction(action, item),
+      onHeaderAction: (action, item, hunk) => void (hunk ? this.hunkAction(action, item, hunk) : this.fileAction(action, item)),
+      hunkActions: (item) => this.hunkActionsFor(item),
       headerActions: (item) => this.headerActions(item),
       headerKey: (item) => `${this.viewed.stateOf(item) ?? ""}:${this.review.countFor(item)}`,
       annotationsFor: (item) => this.review.annotationsFor(item),
@@ -333,6 +335,32 @@ export class DiffApp {
       viewed,
       actions.map(([action, title]) => h("button", { type: "button", class: "dh-action", title, dataset: { diffAction: action, itemId: item.id } }, title.replace(" Changes", ""))),
     );
+  }
+
+  hunkActionsFor(item) {
+    if (!this.isWorking() || !canApplyHunks(item)) return null;
+    if (item.group === "staged") return [["unstage", "Unstage Hunk"]];
+    return [["discard", "Discard Hunk"], ["stage", "Stage Hunk"]];
+  }
+
+  async hunkAction(action, item, key) {
+    const patch = hunkPatch(item?.patch, key);
+    if (!patch || !HUNK_COMMANDS[action]) return;
+    if (action === "discard") {
+      const ok = await confirmAction({
+        title: "Discard this hunk?",
+        message: `This change to “${item.path}” will be lost. This can't be undone.`,
+        confirmLabel: "Discard",
+        critical: true,
+      });
+      if (!ok) return;
+    }
+    try {
+      await git.applyPatch(patch, HUNK_COMMANDS[action]);
+    } catch (err) {
+      await alertError("Couldn't update the hunk", err);
+    }
+    await this.load();
   }
 
   async fileAction(action, item) {
