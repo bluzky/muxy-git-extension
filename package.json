@@ -20,7 +20,7 @@
   },
   "muxy": {
     "$schema": "https://raw.githubusercontent.com/muxy-app/muxy/main/docs/extensions/schema/manifest.schema.json",
-    "description": "Official Git extension for Muxy — GitHub, Forgejo, and Gitea",
+    "description": "Git extension for Muxy with review comments for AI agents and GitHub PR review sync. Based on the official Git extension by Saeed Vaziry.",
     "permissions": [
       "commands:exec",
       "files:read",
@@ -159,9 +159,9 @@
       }
     ],
     "marketplace": {
-      "author": "Saeed Vaziry",
-      "github": "saeedvaziry",
-      "repository": "https://github.com/muxy-app/extensions",
+      "author": "bluzky",
+      "github": "bluzky",
+      "repository": "https://github.com/bluzky/muxy-git-extension",
       "categories": [
         "git",
         "source-control"
@@ -172,5 +172,6 @@
         "screenshots/screenshot-2.png"
       ]
     }
-  }
+  },
+  "license": "MIT"
 }

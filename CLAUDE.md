@@ -1,6 +1,6 @@
-# git
+# git-custom
 
-Official Git extension for Muxy. npm + Vite, vanilla JavaScript, plain CSS on
+A copy of the official Git extension for Muxy (see README.md for credits and what it adds). npm + Vite, vanilla JavaScript, plain CSS on
 the Muxy scale (no Tailwind).
 
 ## Layout
