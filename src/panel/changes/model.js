@@ -1,3 +1,5 @@
+import { compareNames } from "@/core/path-order";
+
 export const SECTIONS = [
   { id: "conflicts", label: "Merge Conflicts" },
   { id: "staged", label: "Staged Changes" },
@@ -42,7 +44,7 @@ function collect(node, out = []) {
   return out;
 }
 
-const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+const byName = (a, b) => compareNames(a.name, b.name);
 
 function pushTree(rows, section, node, depth, collapsed) {
   for (const raw of [...node.dirs.values()].sort(byName)) {

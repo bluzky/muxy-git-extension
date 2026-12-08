@@ -1,6 +1,7 @@
 import * as git from "@/core/git";
 import { forgeFor } from "@/core/forge";
 import { binaryPatch, looksBinary, untrackedPatch } from "@/diff/patch";
+import { INDEX, WORKTREE } from "@/diff/full-files";
 
 const UNTRACKED_LIMIT = 300;
 const UNTRACKED_MAX_BYTES = 1024 * 1024;
@@ -40,8 +41,8 @@ async function working() {
     title: "Changes",
     icon: "file",
     groups: [
-      { id: "staged", label: "Staged Changes", patch: patches.staged },
-      { id: "unstaged", label: "Changes", patch: patches.unstaged + extra.join("") },
+      { id: "staged", label: "Staged Changes", patch: patches.staged, revs: { old: "HEAD", new: INDEX } },
+      { id: "unstaged", label: "Changes", patch: patches.unstaged + extra.join(""), revs: { old: INDEX, new: WORKTREE } },
     ],
     notes,
     empty: "Your working tree is clean.",
@@ -55,7 +56,7 @@ async function commit(hash) {
   return {
     title: `${details.shortHash} ${details.subject}`,
     icon: "history",
-    groups: [{ id: "commit", label: "", patch }],
+    groups: [{ id: "commit", label: "", patch, revs: { old: details.parents[0] ?? null, new: details.hash } }],
     notes: details.parents.length > 1 ? [`Merge commit: changes against the first parent ${details.parents[0].slice(0, 7)}.`] : [],
     info: { kind: "commit", details },
     empty: "This commit has no file changes.",

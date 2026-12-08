@@ -1,4 +1,5 @@
 import { baseName, dirName } from "@/shared/paths";
+import { comparePaths } from "@/core/path-order";
 
 const CONFLICT_CODES = new Set(["UU", "AA", "DD", "AU", "UA", "DU", "UD"]);
 
@@ -38,7 +39,7 @@ function fromApiFile(file, staged) {
   });
 }
 
-const byPath = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+const byPath = (a, b) => comparePaths(a.path, b.path);
 
 function split(stagedRaw, unstagedRaw) {
   const conflicts = new Map();

@@ -1,7 +1,10 @@
 import { CodeView, getFiletypeFromFileName, parsePatchFiles, preloadHighlighter } from "@pierre/diffs";
 import { getOrCreateWorkerPoolSingleton } from "@pierre/diffs/worker";
-import { DIFF_THEME, HEADER_CSS, HUNK_CSS, TINT_CSS } from "@/diff/theme";
+import { DIFF_THEME, FIND_CSS, HEADER_CSS, HUNK_CSS, TINT_CSS } from "@/diff/theme";
+import { FindHighlighter } from "@/diff/find-highlight";
 import { filePatches, hunkKey, splitHunks } from "@/diff/hunks";
+import { Expander } from "@/diff/expander";
+import { comparePaths } from "@/core/path-order";
 
 const STATUS = { new: "A", deleted: "D", change: "M", "rename-pure": "R", "rename-changed": "R" };
 const LINE_HEIGHT = 19;
@@ -33,6 +36,8 @@ export function parseGroup(group) {
     return {
       id: `${group.id}:${path}`,
       group: group.id,
+      revs: group.revs ?? null,
+      baseKey: fileDiff.cacheKey,
       path,
       oldPath: fileDiff.prevName && fileDiff.prevName !== path ? fileDiff.prevName : null,
       code: STATUS[fileDiff.type] ?? "M",
@@ -41,7 +46,7 @@ export function parseGroup(group) {
       fileDiff,
       patch: raw.length === files.length ? raw[index] : null,
     };
-  });
+  }).sort((a, b) => comparePaths(a.path, b.path));
 }
 
 function hunkAnchors(root, patch) {
@@ -72,7 +77,7 @@ function hunkBar(actions, itemId, key) {
 }
 
 export class DiffViewer {
-  constructor(host, { onActive, onHeaderAction, headerActions, hunkActions, headerKey, annotationsFor, renderAnnotation, onComment }) {
+  constructor(host, { onActive, onHeaderAction, headerActions, hunkActions, headerKey, annotationsFor, renderAnnotation, onComment, onExpandError }) {
     this.headerKey = headerKey;
     this.host = host;
     this.annotationsFor = annotationsFor;
@@ -94,9 +99,15 @@ export class DiffViewer {
     this.suppress = false;
     this.frame = 0;
     this.active = "";
+    this.finder = new FindHighlighter();
+    this.expander = new Expander({ items: () => this.byId, publish: () => this.publish(), onError: onExpandError });
+    this.paintFrame = 0;
     this.view = new CodeView(this.options(), workerPool());
     this.view.setup(host);
-    this.view.subscribeToScroll(() => this.syncActive());
+    this.view.subscribeToScroll(() => {
+      this.syncActive();
+      this.schedulePaint();
+    });
     host.addEventListener("click", (event) => this.onClick(event));
   }
 
@@ -113,12 +124,15 @@ export class DiffViewer {
       overflow: this.wrap ? "wrap" : "scroll",
       itemMetrics: { lineHeight: Math.round(LINE_HEIGHT * this.zoom), diffHeaderHeight: Math.round(HEADER_HEIGHT * this.zoom) },
       layout: { gap: 0, paddingTop: 0, paddingBottom: 0 },
-      unsafeCSS: HEADER_CSS + HUNK_CSS + TINT_CSS,
+      unsafeCSS: HEADER_CSS + HUNK_CSS + TINT_CSS + FIND_CSS,
       enableGutterUtility: this.commenting,
       onGutterUtilityClick: (range, context) => this.onComment?.(range, this.byId.get(context?.item?.id)),
-      renderAnnotation: (annotation) => this.renderAnnotationNode?.(annotation),
+      renderAnnotation: (annotation) => (annotation.metadata?.expander ? this.expander.render(annotation.metadata) : this.renderAnnotationNode?.(annotation)),
       renderHeaderMetadata: (fileDiff, context) => this.headerActions?.(this.byId.get(context?.item?.id)) ?? null,
       onPostRender: (node, _instance, phase, context) => {
+        this.finder.track(node, phase === "unmount" ? null : context?.item?.id);
+        this.expander.track(node, _instance, phase, context?.item?.id);
+        this.schedulePaint();
         if (phase === "unmount") return;
         node.toggleAttribute("data-diffs-collapsed", this.collapsed.has(context?.item?.id));
         this.decorateHunks(node, this.byId.get(context?.item?.id));
@@ -128,6 +142,7 @@ export class DiffViewer {
 
   decorateHunks(node, item) {
     const root = node.shadowRoot ?? node;
+    this.expander.decorate(root, item);
     for (const bar of root.querySelectorAll(".hunk-actions")) bar.remove();
     const actions = item ? this.hunkActions?.(item) : null;
     if (!actions?.length) return;
@@ -145,10 +160,14 @@ export class DiffViewer {
   }
 
   setItems(items) {
+    const anchor = this.scrollAnchor();
+    for (const item of items) this.expander.carryOver(this.byId, item);
     this.items = items;
     this.byId = new Map(items.map((item) => [item.id, item]));
+    this.expander.forget(new Set(this.byId.keys()));
     for (const id of [...this.collapsed]) if (!this.byId.has(id)) this.collapsed.delete(id);
     this.publish();
+    this.restoreAnchor(anchor);
     const langs = new Set();
     for (const item of items) {
       const lang = getFiletypeFromFileName(item.path);
@@ -157,12 +176,35 @@ export class DiffViewer {
     if (langs.size) void preloadHighlighter({ themes: [DIFF_THEME.light, DIFF_THEME.dark], langs: [...langs] }).catch(() => undefined);
   }
 
+  scrollAnchor() {
+    const top = this.view.getScrollTop();
+    if (top <= 0) return null;
+    const start = this.items.findLastIndex((item) => (this.view.getTopForItem(item.id) ?? Infinity) <= top);
+    if (start < 0) return null;
+    const id = this.items[start].id;
+    return { ids: this.items.slice(start).map((item) => item.id), delta: top - this.view.getTopForItem(id) };
+  }
+
+  restoreAnchor(anchor) {
+    const id = anchor?.ids.find((entry) => this.byId.has(entry));
+    if (!id) return;
+    const delta = id === anchor.ids[0] ? anchor.delta : 0;
+    this.setActive(id);
+    this.suppress = true;
+    requestAnimationFrame(() => {
+      this.view.scrollTo({ type: "item", id, align: "start", offset: -delta, behavior: "instant" });
+      requestAnimationFrame(() => {
+        this.suppress = false;
+      });
+    });
+  }
+
   publish() {
     const versions = new Map();
     this.view.setItems(
       this.items.map((item) => {
         const collapsed = this.collapsed.has(item.id);
-        const annotations = this.annotationsFor?.(item) ?? [];
+        const annotations = [...(this.annotationsFor?.(item) ?? []), ...this.expander.annotations(item)];
         const signature = `${item.fileDiff.cacheKey}:${collapsed ? 1 : 0}:${this.headerKey?.(item) ?? ""}:${annotations.map((annotation) => annotation.metadata.key).join(",")}`;
         const previous = this.versions.get(item.id);
         const version = previous && previous.signature === signature ? previous : { signature, version: (previous?.version ?? 0) + 1 };
@@ -205,6 +247,30 @@ export class DiffViewer {
     });
   }
 
+  schedulePaint() {
+    if (this.paintFrame) return;
+    this.paintFrame = requestAnimationFrame(() => {
+      this.paintFrame = 0;
+      this.finder.paint();
+    });
+  }
+
+  setMatches(matches, current) {
+    this.finder.setMatches(matches, current);
+  }
+
+  revealLine({ id, lineNumber, side }) {
+    if (!this.byId.has(id)) return;
+    if (this.collapsed.delete(id)) this.publish();
+    this.setActive(id);
+    this.view.setSelectedLines({ id, range: { start: lineNumber, end: lineNumber, side, endSide: side } });
+    this.view.scrollTo({ type: "line", id, lineNumber, side, align: "center", behavior: "instant" });
+  }
+
+  clearLine() {
+    this.view.clearSelectedLines();
+  }
+
   setActive(id) {
     if (id === this.active) return;
     this.active = id;
@@ -230,6 +296,11 @@ export class DiffViewer {
 
   onClick(event) {
     const path = event.composedPath();
+    const expand = path.find((node) => node instanceof HTMLElement && node.dataset?.expandItem);
+    if (expand) {
+      event.stopPropagation();
+      return void this.expander.expand(expand.dataset.expandItem, Number(expand.dataset.expandIndex), expand.dataset.expandDirection);
+    }
     const action = path.find((node) => node instanceof HTMLElement && node.dataset?.diffAction);
     const container = path.find((node) => node instanceof HTMLElement && node.tagName?.toLowerCase() === "diffs-container");
     const rendered = container ? this.view.getRenderedItems().find((entry) => entry.element === container) : null;

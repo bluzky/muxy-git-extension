@@ -53,6 +53,37 @@ export const TINT_CSS = `
 `;
 
 export const HUNK_CSS = `
+[data-gutter] > [data-separator="metadata"] {
+  position: relative;
+}
+.hunk-expand {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--diffs-bg-separator, var(--muxy-diff-hunk));
+}
+.hunk-expand-btn {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muxy-foreground-muted, var(--diffs-fg-number));
+  cursor: pointer;
+}
+.hunk-expand-btn:hover {
+  background: var(--muxy-accent);
+  color: var(--muxy-accent-foreground, #fff);
+}
+.hunk-expand-btn:focus-visible {
+  outline: 1px solid var(--muxy-accent);
+  outline-offset: -1px;
+}
 [data-content] > [data-line-index^="0,"] {
   position: relative;
 }
@@ -95,5 +126,18 @@ export const HUNK_CSS = `
   [data-line] > .hunk-actions {
     opacity: 1;
   }
+}
+`;
+
+export const FIND_CSS = `
+::highlight(diff-find) {
+  background-color: #ffe066;
+  color: #1f2328;
+}
+::highlight(diff-find-current) {
+  background-color: #ff8c00;
+  color: #000;
+  text-decoration: underline 2px #000;
+  text-underline-offset: 3px;
 }
 `;

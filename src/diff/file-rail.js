@@ -1,5 +1,6 @@
 import { cls, fill, h, setText } from "@/shared/dom";
 import { icon } from "@/shared/icons";
+import { openMenu } from "@/shared/menu";
 import { baseName, dirName } from "@/shared/paths";
 import { readJson, readString, writeJson, writeString } from "@/shared/prefs";
 import { VirtualList } from "@/shared/virtual-list";
@@ -19,7 +20,8 @@ function stat(item) {
 }
 
 export class FileRail {
-  constructor({ onSelect, actionsFor, onAction, stateFor = () => null }) {
+  constructor({ onSelect, actionsFor, onAction, menuFor = () => [], stateFor = () => null }) {
+    this.menuFor = menuFor;
     this.stateFor = stateFor;
     this.onSelect = onSelect;
     this.actionsFor = actionsFor;
@@ -44,6 +46,7 @@ export class FileRail {
     });
     this.listEl.addEventListener("click", (event) => this.onClick(event));
     this.listEl.addEventListener("keydown", (event) => this.onKey(event));
+    this.listEl.addEventListener("contextmenu", (event) => this.onContextMenu(event));
     this.syncViewButton();
   }
 
@@ -143,6 +146,14 @@ export class FileRail {
     const action = event.target.closest?.("[data-action]")?.dataset.action;
     if (action) this.onAction(action, row.entry);
     else this.onSelect(row.entry.id);
+  }
+
+  onContextMenu(event) {
+    const el = event.target.closest?.(".row");
+    const row = el && this.canvas.contains(el) ? el._item : null;
+    if (!row || row.type === "section") return;
+    event.preventDefault();
+    openMenu(this.menuFor(row), event.clientX, event.clientY);
   }
 
   onKey(event) {

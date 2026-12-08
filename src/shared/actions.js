@@ -70,13 +70,17 @@ export async function copyText(text, label = "Copied") {
   toast(copied ? label : text, copied ? undefined : "Copy");
 }
 
+const EDITOR_EXTENSIONS = ["files-custom", "files"];
+
 export async function openInEditor(path) {
-  try {
-    await muxy.tabs.open({
-      kind: "extensionWebView",
-      extension: { id: "files", tabType: "code-editor", data: { filePath: path, source: "terminal" } },
-    });
-  } catch {
-    toast("Install the Files extension to open files.", "Could not open the file");
+  for (const id of EDITOR_EXTENSIONS) {
+    try {
+      await muxy.tabs.open({
+        kind: "extensionWebView",
+        extension: { id, tabType: "code-editor", data: { filePath: path, source: "terminal" } },
+      });
+      return;
+    } catch {}
   }
+  toast("Install the Files extension to open files.", "Could not open the file");
 }

@@ -1,4 +1,5 @@
 import { cls, h } from "@/shared/dom";
+import { icon } from "@/shared/icons";
 
 let current = null;
 
@@ -30,7 +31,7 @@ function buildNodes(items) {
         disabled: item.disabled ? true : null,
         tabindex: "-1",
       },
-      h("span", { class: "menu-check" }, item.checked ? "✓" : ""),
+      h("span", { class: "menu-check" }, item.checked ? "✓" : item.icon ? icon(item.icon, 12) : ""),
       h("span", { class: "menu-label" }, item.label),
       item.hint ? h("span", { class: "menu-hint" }, item.hint) : null,
     );
@@ -47,7 +48,7 @@ export function openMenu(items, x, y, onClose = () => {}) {
   closeMenu();
   const { buttons, nodes } = buildNodes(items);
   if (nodes.length === 0) return null;
-  const checkable = items.some((item) => item && item !== "-" && item.checked !== undefined);
+  const checkable = items.some((item) => item && item !== "-" && (item.checked !== undefined || item.icon));
   const menu = h("div", { class: cls("menu", checkable && "menu-checkable"), role: "menu" }, nodes);
   document.body.appendChild(menu);
   const margin = 6;

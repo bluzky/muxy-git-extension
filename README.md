@@ -25,6 +25,22 @@ the features listed under "Features from the original" are their work.
 - **Opaque sticky file headers**, so code doesn't show through them.
 - **Staged files start collapsed**, and files collapse as you stage them. A
   staged file you expand stays open.
+- **Find in the diff** (`cmd+f`): searches every file's changed hunks, with a
+  match count, next and previous (`↩`, `⇧↩`, `cmd+g`), and an optional
+  case-sensitive match. Matches are highlighted in both columns.
+- **Expand hidden context** like GitHub: buttons on each hunk header show 20
+  more lines above it or below the previous hunk, or the whole gap when it is
+  short, and a row after the last hunk shows the rest of the file. Works in
+  working-tree and commit diffs; full file contents load on the first click.
+- **Files sidebar**: files follow the Files tree order (folders first, then
+  names case-insensitively), and the right-click menu has the file's actions
+  and Copy Path, with icons.
+- **Open File** uses the `files-custom` editor when it is installed, and falls
+  back to the store's Files extension.
+
+### Source Control panel
+
+- The changes list, in both list and tree view, follows the Files tree order.
 
 ### Review comments
 

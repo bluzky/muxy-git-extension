@@ -1,6 +1,6 @@
 import { h, setText, toggle, fill } from "@/shared/dom";
 import { icon } from "@/shared/icons";
-import { alertError, confirmAction, errorMessage, openInEditor, openUrl, setDialogAnchor } from "@/shared/actions";
+import { alertError, confirmAction, copyText, errorMessage, openInEditor, openUrl, setDialogAnchor, toast } from "@/shared/actions";
 import { readJson, readString, removeKey, writeJson, writeString } from "@/shared/prefs";
 import { isInside } from "@/shared/paths";
 import { REQUEST_KEY, STATE_PREFIX, TAB_PREFIX, diffKind, forgetTab, registeredTabs, sendToTab, takePending } from "@/shared/diff-tabs";
@@ -8,6 +8,8 @@ import * as git from "@/core/git";
 import { PrDetail } from "@/panel/prs/detail";
 import { splitCombined } from "@/diff/patch";
 import { loadSource } from "@/diff/sources";
+import { FindBar } from "@/diff/find-bar";
+import { findMatches, MATCH_LIMIT } from "@/diff/search";
 import { DiffViewer, parseGroup } from "@/diff/viewer";
 import { FileRail } from "@/diff/file-rail";
 import { renderInfo } from "@/diff/info";
@@ -35,6 +37,7 @@ export class DiffApp {
     this.tab = muxy.tabInstanceID ?? "page";
     this.repoRoot = null;
     this.data = this.initialData();
+    this.pendingFocus = this.data.focus;
     this.loadId = 0;
     this.dirty = false;
     this.loadedAt = 0;
@@ -81,6 +84,7 @@ export class DiffApp {
     this.rail = new FileRail({
       onSelect: (id) => this.viewer.reveal(id),
       actionsFor: (item) => this.actionsFor(item),
+      menuFor: (row) => this.railMenu(row),
       stateFor: (item) => this.viewed.stateOf(item),
       onAction: (action, item) => void this.fileAction(action, item),
     });
@@ -89,11 +93,18 @@ export class DiffApp {
     this.notes = h("div", { class: "notes", hidden: true });
     this.viewerHost = h("div", { class: "viewer" });
     this.overlay = h("div", { class: "overlay", hidden: true });
+    this.matches = [];
+    this.matchIndex = -1;
+    this.findBar = new FindBar({
+      onSearch: () => this.runFind(true),
+      onStep: (direction) => this.stepFind(direction),
+      onClose: () => this.closeFind(),
+    });
     this.main = h(
       "div",
       { class: "diff-main" },
       h("aside", { class: "diff-rail" }, this.rail.el, this.resize),
-      h("section", { class: "diff-content" }, this.infoHost, this.notes, h("div", { class: "viewer-wrap" }, this.viewerHost, this.overlay)),
+      h("section", { class: "diff-content" }, this.infoHost, this.notes, h("div", { class: "viewer-wrap" }, this.viewerHost, this.overlay, this.findBar.el)),
     );
     this.root.appendChild(h("div", { class: "diff-app" }, this.topbar, this.main));
     this.viewer = new DiffViewer(this.viewerHost, {
@@ -105,6 +116,7 @@ export class DiffApp {
       annotationsFor: (item) => this.review.annotationsFor(item),
       renderAnnotation: (annotation) => this.review.render(annotation),
       onComment: (range, item) => this.review.start(range, item),
+      onExpandError: (item) => toast(`${item.path} changed since this diff was loaded. Refresh to expand it.`, "Couldn't expand the file"),
     });
     this.viewer.configure({ style: readString(`${PREF}style`, "split"), wrap: readString(`${PREF}wrap`, "1") === "1", zoom: this.zoom, scheme: colorScheme() });
     this.applyRailWidth(Number(readString(`${PREF}rail`, "260")) || 260);
@@ -168,6 +180,7 @@ export class DiffApp {
   apply(data, fromRequest) {
     const sameSource = JSON.stringify({ ...this.data, focus: null }) === JSON.stringify({ ...data, focus: null });
     this.data = data;
+    this.pendingFocus = data.focus;
     if (fromRequest) this.register();
     if (sameSource && !this.dirty && Date.now() - this.loadedAt < 60000 && this.items.length) this.focusRequested();
     else void this.load();
@@ -204,6 +217,7 @@ export class DiffApp {
     if (this.isWorking()) this.viewer.collapseIds(newStagedIds(previous, this.items));
     this.viewer.setItems(this.items);
     this.rail.setGroups(groups);
+    if (this.findBar.open) this.runFind(false);
     this.renderNotes(notes);
     this.renderInfo();
     const additions = this.items.reduce((sum, item) => sum + item.additions, 0);
@@ -255,7 +269,8 @@ export class DiffApp {
   }
 
   focusRequested() {
-    const focus = this.data.focus;
+    const focus = this.pendingFocus;
+    this.pendingFocus = null;
     if (!focus?.path) return;
     const groups = focus.section === "staged" ? ["staged"] : ["unstaged", "staged"];
     for (const group of groups) {
@@ -319,6 +334,16 @@ export class DiffApp {
     if (!this.isWorking()) return open;
     if (item.group === "staged") return [...open, ["unstage", "Unstage", "minus"]];
     return [...open, ["discard", "Discard Changes", "undo"], ["stage", "Stage", "plus"]];
+  }
+
+  railMenu(row) {
+    if (row.type === "folder") return [{ label: "Copy Path", icon: "copy", run: () => copyText(row.path, "Copied path") }];
+    const item = row.entry;
+    return [
+      ...this.actionsFor(item).map(([action, title, name]) => ({ label: action === "discard" ? `${title}…` : title, icon: name, danger: action === "discard", run: () => void this.fileAction(action, item) })),
+      "-",
+      { label: "Copy Path", icon: "copy", run: () => copyText(item.path, "Copied path") },
+    ];
   }
 
   headerActions(item) {
@@ -425,12 +450,45 @@ export class DiffApp {
   }
 
   onKey(event) {
+    if (event.key === "Escape" && this.findBar.open) return this.closeFind();
     if (!(event.metaKey || event.ctrlKey)) return;
-    if (event.key === "=" || event.key === "+") this.setZoom(this.zoom + 0.1);
+    if (event.key === "f" && !event.shiftKey && !event.altKey) this.findBar.show();
+    else if (event.key === "g" && this.findBar.open) this.stepFind(event.shiftKey ? -1 : 1);
+    else if (event.key === "=" || event.key === "+") this.setZoom(this.zoom + 0.1);
     else if (event.key === "-" || event.key === "_") this.setZoom(this.zoom - 0.1);
     else if (event.key === "0") this.setZoom(1);
     else return;
     event.preventDefault();
+  }
+
+  runFind(jump) {
+    const current = this.matches[this.matchIndex];
+    this.matches = findMatches(this.items, this.findBar.input.value, this.findBar.caseSensitive);
+    const keep = current ? this.matches.findIndex((match) => match.id === current.id && match.side === current.side && match.lineNumber === current.lineNumber && match.column === current.column) : -1;
+    this.matchIndex = keep !== -1 ? keep : this.matches.length ? 0 : -1;
+    this.showMatch(jump);
+  }
+
+  stepFind(direction) {
+    if (!this.matches.length) return;
+    this.matchIndex = (this.matchIndex + direction + this.matches.length) % this.matches.length;
+    this.showMatch(true);
+  }
+
+  showMatch(jump) {
+    this.findBar.setCount(this.matchIndex, this.matches.length, this.matches.length >= MATCH_LIMIT);
+    const match = this.matches[this.matchIndex];
+    this.viewer.setMatches(this.matches, match);
+    if (!match) return this.viewer.clearLine();
+    if (jump) this.viewer.revealLine(match);
+  }
+
+  closeFind() {
+    this.findBar.hide();
+    this.matches = [];
+    this.matchIndex = -1;
+    this.viewer.setMatches([], null);
+    this.viewer.clearLine();
   }
 
   onReviewChange() {

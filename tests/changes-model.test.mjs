@@ -14,9 +14,9 @@ const status = normalizeStatus({
   ],
 });
 
-test("list rows have a section header followed by files", () => {
+test("list rows have a section header followed by files in file-tree order", () => {
   const rows = buildRows(status);
-  assert.deepEqual(rows.map((r) => r.key), ["s:staged", "f:staged:src/a.js", "s:unstaged", "f:unstaged:README.md", "f:unstaged:src/lib/deep/x.js", "f:unstaged:src/lib/deep/y.js"]);
+  assert.deepEqual(rows.map((r) => r.key), ["s:staged", "f:staged:src/a.js", "s:unstaged", "f:unstaged:src/lib/deep/x.js", "f:unstaged:src/lib/deep/y.js", "f:unstaged:README.md"]);
 });
 
 test("tree rows compact single-child folders and list folders first", () => {

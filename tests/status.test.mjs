@@ -37,7 +37,7 @@ test("parsePorcelain reads branch, renames, conflicts and untracked files", () =
   assert.equal(status.behind, 2);
   assert.equal(status.limited, true);
   assert.deepEqual(status.staged.map((e) => [e.path, e.code, e.oldPath]), [["both.js", "M", null], ["new.js", "R", "old.js"]]);
-  assert.deepEqual(status.unstaged.map((e) => [e.path, e.code]), [["both.js", "M"], ["dir/new.txt", "U"], ["mod.js", "M"]]);
+  assert.deepEqual(status.unstaged.map((e) => [e.path, e.code]), [["dir/new.txt", "U"], ["both.js", "M"], ["mod.js", "M"]]);
   assert.deepEqual(status.conflicts.map((e) => e.path), ["conflict.js"]);
 });
 
